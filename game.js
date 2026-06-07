@@ -14,16 +14,19 @@ let gameInterval;
 // Lighthouse Settings (Centered on a small island at the bottom center)
 const lighthouse = { x: 400, y: 410, angle: -Math.PI / 2, beamLength: 500, beamWidth: 0.4 };
 
-// Fixed Iceberg Positions
-const icebergs = [
-    { x: 200, y: 150, radius: 25 },
-    { x: 600, y: 200, radius: 30 },
-    { x: 350, y: 220, radius: 22 },
-    { x: 480, y: 120, radius: 28 }
-];
+
 
 // Harbor Zone (Safe area at the top center)
-const harbor = { x: 320, y: 0, width: 160, height: 25 };
+// NEW: Harbor Zone relocated to the Left Wall, centered vertically
+const harbor = { x: 0, y: 150, width: 25, height: 150 };
+
+// Adjust Icebergs to create a defensive barrier path leading to the left wall
+const icebergs = [
+    { x: 250, y: 120, radius: 25 },
+    { x: 550, y: 200, radius: 30 },
+    { x: 320, y: 280, radius: 22 },
+    { x: 600, y: 320, radius: 28 }
+];
 
 // Active Ships Array
 let ships = [];
@@ -42,13 +45,13 @@ function getAlignmentStatus() {
 }
 
 // Spawn a new ship from left or right edges moving blindly
+// NEW: Ships spawn strictly from the right side and move left
 function spawnShip() {
-    const fromLeft = Math.random() > 0.5;
     ships.push({
-        x: fromLeft ? -20 : canvas.width + 20,
-        y: Math.random() * 150 + 100,
-        vx: fromLeft ? (Math.random() * 0.8 + 0.5) : -(Math.random() * 0.8 + 0.5),
-        vy: Math.random() * 0.4 - 0.2,
+        x: canvas.width + 20,              // Starts completely off-screen on the right edge
+        y: Math.random() * 250 + 100,      // Chooses a random height in the middle water lane
+        vx: -(Math.random() * 0.4 + 0.2),  // Slower baseline speed moving left
+        vy: Math.random() * 0.2 - 0.1,     // Slight vertical drift so they aren't perfectly straight
         radius: 12,
         isIlluminated: false,
         hasCrashed: false,
@@ -217,23 +220,35 @@ function draw() {
     updateGame();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    // --- DRAW SCENE BACKGROUND & GAMEPLAY GRAPHICS ---
-    // Draw Safe Harbor Zones
+    // 1. Draw Left Harbor Zone Green Box
     ctx.fillStyle = "rgba(16, 185, 129, 0.2)";
     ctx.fillRect(harbor.x, harbor.y, harbor.width, harbor.height);
     ctx.strokeStyle = "#10b981";
+    ctx.lineWidth = 3;
     ctx.strokeRect(harbor.x, harbor.y, harbor.width, harbor.height);
 
-    // Draw Fixed Danger Icebergs
+    // 2. Draw Icebergs
     icebergs.forEach(berg => {
         ctx.beginPath();
         ctx.arc(berg.x, berg.y, berg.radius, 0, Math.PI * 2);
         ctx.fillStyle = "#38bdf8";
         ctx.fill();
         ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 2;
         ctx.stroke();
         ctx.closePath();
     });
+
+    // 3. Draw Lighthouse Beam
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(lighthouse.x, lighthouse.y);
+    ctx.arc(lighthouse.x, lighthouse.y, lighthouse.beamLength, lighthouse.angle - lighthouse.beamWidth/2, lighthouse.angle + lighthouse.beamWidth/2);
+    ctx.lineTo(lighthouse.x, lighthouse.y);
+    ctx.fillStyle = "rgba(254, 240, 138, 0.15)";
+    ctx.fill();
+    ctx.restore();
+
 
     // Draw Lighthouse Beam Graphic Overlay
     ctx.save();
